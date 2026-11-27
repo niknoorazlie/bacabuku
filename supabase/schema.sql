@@ -18,6 +18,10 @@ create table if not exists public.books (
 
 create index if not exists books_user_updated on public.books (user_id, updated_at desc);
 
+-- Benarkan pengguna yang log masuk menggunakan jadual ini (RLS di bawah tetap menapis baris).
+grant select, insert, update, delete on public.books to authenticated;
+revoke all on public.books from anon;
+
 -- Setiap pengguna hanya boleh melihat dan mengubah buku miliknya sendiri.
 alter table public.books enable row level security;
 
