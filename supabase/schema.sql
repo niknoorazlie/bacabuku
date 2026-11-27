@@ -13,7 +13,9 @@ create table if not exists public.books (
   notes       text check (char_length(notes) <= 20000),
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now(),
-  finished_at timestamptz
+  finished_at timestamptz,
+  ai_reflection   text check (char_length(ai_reflection) <= 5000),
+  ai_reflected_at timestamptz
 );
 
 create index if not exists books_user_updated on public.books (user_id, updated_at desc);

@@ -11,6 +11,9 @@ Ia halaman statik (HTML + JavaScript) dengan [Supabase](https://supabase.com) un
 | `index.html` | Keseluruhan aplikasi |
 | `config.js` | URL dan kunci anon Supabase anda |
 | `supabase/schema.sql` | Jadual `books` dan peraturan keselamatan (RLS) |
+| `supabase/migrations_002_refleksi_ai.sql` | Lajur tambahan untuk Refleksi AI (untuk projek yang sudah wujud) |
+| `supabase/functions/refleksi/index.ts` | Fungsi pelayan yang memanggil OpenAI |
+| `img/` | Logo dan ikon |
 
 ## Persediaan (sekali sahaja, lebih kurang 10 minit)
 
@@ -26,6 +29,15 @@ Ia halaman statik (HTML + JavaScript) dengan [Supabase](https://supabase.com) un
    3. Laman akan tersedia di `https://<nama-pengguna>.github.io/bacabuku/` dalam beberapa minit.
 
    Netlify atau Vercel juga boleh: sambungkan repo, tiada langkah build diperlukan.
+
+## Refleksi AI (OpenAI)
+
+Butang **Refleksi AI** pada setiap buku menghantar catatan buku itu ke OpenAI dan menyimpan refleksi ringkas. Kunci OpenAI disimpan di pelayan Supabase, tidak pernah dalam laman web.
+
+1. **SQL Editor**: jalankan `supabase/migrations_002_refleksi_ai.sql`.
+2. **Edge Functions > Deploy a new function > Via Editor**: namakan `refleksi`, tampal isi `supabase/functions/refleksi/index.ts`, tekan **Deploy**. Biarkan *Verify JWT* hidup.
+3. **Edge Functions > Secrets**: tambah `OPENAI_API_KEY` dengan kunci dari platform.openai.com. Pilihan: `OPENAI_MODEL` (lalai `gpt-4o-mini`).
+4. Tetapkan had perbelanjaan bulanan di platform.openai.com > Settings > Limits.
 
 ## Nota keselamatan
 

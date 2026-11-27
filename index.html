@@ -5,37 +5,58 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BacaBuku</title>
 <meta name="description" content="Senarai buku dan ebook anda: akan dibaca, sedang dibaca, telah dibaca, dengan catatan dan muka surat terakhir.">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:image" content="img/logo.png">
+<script>try{var t=localStorage.getItem("bacabuku.theme");if(t)document.documentElement.setAttribute("data-tema",t);}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap">
 <style>
 /* Layout: a single reading-log column. Header with shelf counts, filter row, then book cards like index cards on a shelf. */
 :root{
-  --bg:#f3f5f4; --surface:#ffffff; --fg:#17211f; --muted:#5d6b68; --line:#d9e0de;
-  --accent:#1f6b5c; --accent-ink:#ffffff; --accent-soft:#e1efeb;
-  --todo:#7a5a12; --todo-soft:#f6ecd2;
-  --doing:#2b5aa6; --doing-soft:#e2eafa;
-  --done:#1f6b5c; --done-soft:#dcefe9;
+  /* Tema 1: Pustaka (lalai), warna logo: biru laut, emas, merah */
+  --bg:#f4f6fa; --surface:#ffffff; --fg:#14213d; --muted:#5a6580; --line:#d8deea;
+  --accent:#0f2d5c; --accent-ink:#ffffff; --accent-soft:#e3e9f5;
+  --todo:#8a5d00; --todo-soft:#fbefcf;
+  --doing:#0f2d5c; --doing-soft:#e3e9f5;
+  --done:#1d6b4f; --done-soft:#dcefe6;
   --danger:#b3261e; --danger-soft:#fbe4e2;
+  --brand-gold:#e2a915; --brand-red:#a50f15;
+  --logo-plate:transparent;
   --f-display:"Literata", Georgia, "Times New Roman", serif;
   --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --r:10px;
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#111816; --surface:#19221f; --fg:#e6edeb; --muted:#9aaba7; --line:#2b3733;
-  --accent:#5fc3ab; --accent-ink:#0d1f1a; --accent-soft:#1d3a33;
-  --todo:#e6c36e; --todo-soft:#3a3018;
-  --doing:#8fb3f2; --doing-soft:#1e2c47;
-  --done:#5fc3ab; --done-soft:#183a32;
-  --danger:#f1897f; --danger-soft:#43201d;
-  color-scheme:dark;}}
-:root[data-theme="dark"]{
-  --bg:#111816; --surface:#19221f; --fg:#e6edeb; --muted:#9aaba7; --line:#2b3733;
-  --accent:#5fc3ab; --accent-ink:#0d1f1a; --accent-soft:#1d3a33;
-  --todo:#e6c36e; --todo-soft:#3a3018;
-  --doing:#8fb3f2; --doing-soft:#1e2c47;
-  --done:#5fc3ab; --done-soft:#183a32;
-  --danger:#f1897f; --danger-soft:#43201d;
-  color-scheme:dark;}
+/* Tema 2: Hutan */
+:root[data-tema="hutan"]{
+  --bg:#f3f5f4; --surface:#ffffff; --fg:#17211f; --muted:#5d6b68; --line:#d9e0de;
+  --accent:#1f6b5c; --accent-ink:#ffffff; --accent-soft:#e1efeb;
+  --todo:#7a5a12; --todo-soft:#f6ecd2; --doing:#2b5aa6; --doing-soft:#e2eafa;
+  --done:#1f6b5c; --done-soft:#dcefe9; --danger:#b3261e; --danger-soft:#fbe4e2;
+  --brand-gold:#c99a2e; --brand-red:#a83a32; --logo-plate:transparent; color-scheme:light;}
+/* Tema 3: Senja */
+:root[data-tema="senja"]{
+  --bg:#fbf4ef; --surface:#ffffff; --fg:#2b1a14; --muted:#7a6258; --line:#ecdcd2;
+  --accent:#b4441f; --accent-ink:#ffffff; --accent-soft:#f8e3d9;
+  --todo:#8a5d00; --todo-soft:#fbefcf; --doing:#7b3f8c; --doing-soft:#f1e4f5;
+  --done:#3d7a3a; --done-soft:#e1f0df; --danger:#a5221a; --danger-soft:#fbe2df;
+  --brand-gold:#e09a2b; --brand-red:#b4441f; --logo-plate:transparent; color-scheme:light;}
+/* Tema 4: Lavender */
+:root[data-tema="lavender"]{
+  --bg:#f6f4fb; --surface:#ffffff; --fg:#231c3a; --muted:#6b6385; --line:#e0dbef;
+  --accent:#5b3fb5; --accent-ink:#ffffff; --accent-soft:#ebe5fa;
+  --todo:#8a5d00; --todo-soft:#fbefcf; --doing:#1f63a8; --doing-soft:#e0ecf8;
+  --done:#2f7a5d; --done-soft:#dff0e8; --danger:#b3261e; --danger-soft:#fbe4e2;
+  --brand-gold:#c8a23a; --brand-red:#b03a5b; --logo-plate:transparent; color-scheme:light;}
+/* Tema 5: Malam (gelap) */
+:root[data-tema="malam"]{
+  --bg:#0e1422; --surface:#161e30; --fg:#e7ecf5; --muted:#9aa6bf; --line:#27324a;
+  --accent:#f2c14e; --accent-ink:#1a1405; --accent-soft:#3a3219;
+  --todo:#f2c14e; --todo-soft:#3a3219; --doing:#8fb3f2; --doing-soft:#1e2c47;
+  --done:#6fd0a8; --done-soft:#173a2e; --danger:#f1897f; --danger-soft:#43201d;
+  --brand-gold:#f2c14e; --brand-red:#f06a6a; --logo-plate:#f4f6fa; color-scheme:dark;}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 img{max-width:100%}
@@ -108,6 +129,20 @@ textarea{min-height:110px;resize:vertical}
 .ok{color:var(--done);font-size:.88rem;margin:0}
 .linkbtn{border:0;background:none;color:var(--accent);padding:0;font-size:.88rem;text-decoration:underline;align-self:flex-start}
 .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.logo{display:block;height:72px;width:auto;max-width:100%;object-fit:contain;background:var(--logo-plate);border-radius:10px;padding:4px 8px}
+.auth .logo{height:auto;width:220px;margin:0 auto}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.auth .brand{align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.themes{display:flex;gap:6px;align-items:center}
+.swatch{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);padding:0;cursor:pointer;position:relative;overflow:hidden}
+.swatch span{position:absolute;inset:0;background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50% 100%)}
+.swatch[aria-pressed="true"]{border-color:var(--fg);box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.ai{grid-column:1/-1;border:1px solid var(--line);border-left:3px solid var(--brand-gold);border-radius:8px;padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:6px}
+.ai h4{margin:0;font:600 .78rem var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;gap:8px;align-items:center}
+.ai .txt{margin:0;white-space:pre-wrap;font-size:.92rem;overflow-wrap:anywhere}
+.btn.ai-btn{border-color:var(--brand-gold)}
+.btn[disabled]{opacity:.6;cursor:progress}
 @media (max-width:560px){
   .shelf{grid-template-columns:repeat(2,1fr)}
   .row{grid-template-columns:1fr}
@@ -124,8 +159,8 @@ textarea{min-height:110px;resize:vertical}
 
 <div class="wrap" id="authView" hidden>
   <form class="auth" id="authForm" novalidate>
-    <div>
-      <h1>BacaBuku</h1>
+    <div class="brand" style="text-align:center">
+      <img class="logo" src="img/logo.png" alt="BacaBuku" width="640" height="422">
       <p class="sub">Rekod buku dan ebook yang anda baca. Percuma.</p>
     </div>
     <div class="tabs" role="tablist">
@@ -147,11 +182,13 @@ textarea{min-height:110px;resize:vertical}
 
 <div class="wrap" id="appView" hidden>
   <header>
-    <div>
-      <h1>BacaBuku</h1>
+    <div class="brand">
+      <h1 class="sr">BacaBuku</h1>
+      <img class="logo" src="img/logo.png" alt="BacaBuku" width="640" height="422">
       <p class="sub">Senarai buku dan ebook anda, dengan catatan dan muka surat terakhir.</p>
     </div>
     <div class="who">
+      <div class="themes" role="group" aria-label="Tema warna" id="themes"></div>
       <span id="whoEmail"></span>
       <button class="btn small" id="outBtn" type="button">Log keluar</button>
       <button class="btn primary" id="addBtn" type="button">+ Tambah buku</button>
@@ -256,7 +293,7 @@ textarea{min-height:110px;resize:vertical}
   // DB columns are snake_case; the UI uses camelCase.
   const fromRow = r => ({id:r.id, title:r.title, author:r.author, type:r.type, status:r.status,
     lastPage:r.last_page, totalPages:r.total_pages, notes:r.notes,
-    createdAt:Date.parse(r.created_at)||0, updatedAt:Date.parse(r.updated_at)||0, finishedAt:r.finished_at?Date.parse(r.finished_at):null});
+    aiReflection:r.ai_reflection||"", aiAt:r.ai_reflected_at?Date.parse(r.ai_reflected_at):null, createdAt:Date.parse(r.created_at)||0, updatedAt:Date.parse(r.updated_at)||0, finishedAt:r.finished_at?Date.parse(r.finished_at):null});
   const MAP = {title:"title",author:"author",type:"type",status:"status",lastPage:"last_page",totalPages:"total_pages",notes:"notes"};
   function toRow(d){
     const r = {};
@@ -440,10 +477,22 @@ textarea{min-height:110px;resize:vertical}
       c.append(n);
     }
 
+    if(b.aiReflection){
+      const ai = el("section","ai");
+      const h = el("h4",null,"Refleksi AI"); if(b.aiAt) h.append(el("span",null,"· "+fmtDate(b.aiAt)));
+      ai.append(h, el("p","txt",b.aiReflection));
+      c.append(ai);
+    }
+
     const act = el("div","actions");
     const edit = el("button","btn small","Sunting & catatan"); edit.type = "button";
     edit.addEventListener("click", () => openForm(b));
     act.append(edit);
+    if((b.notes||"").trim()){
+      const r = el("button","btn small ai-btn", b.aiReflection ? "Refleksi semula" : "Refleksi AI"); r.type = "button";
+      r.addEventListener("click", () => reflect(b, r));
+      act.append(r);
+    }
     if(b.status==="akan"){ const s = el("button","btn small","Mula baca"); s.type="button"; s.addEventListener("click", () => setStatus(b,"sedang")); act.append(s); }
     if(b.status!=="telah"){ const s = el("button","btn small","Tanda telah dibaca"); s.type="button"; s.addEventListener("click", () => setStatus(b,"telah")); act.append(s); }
     const meta = el("span","meta", b.updatedAt ? "Dikemas kini "+fmtDate(b.updatedAt) : "");
@@ -451,6 +500,46 @@ textarea{min-height:110px;resize:vertical}
     c.append(act);
     return c;
   }
+
+  // ---------- AI reflection (Supabase Edge Function "refleksi") ----------
+  async function reflect(b, btn){
+    btn.disabled = true; const old = btn.textContent; btn.textContent = "Sedang berfikir…";
+    try{
+      const {data, error} = await sb.functions.invoke("refleksi", {body:{bookId:b.id}});
+      if(error){
+        let msg = "Refleksi AI gagal. Cuba lagi sebentar.";
+        try{ const j = await error.context.json(); if(j && j.error) msg = j.error; }catch(e){}
+        if(error.name === "FunctionsFetchError" || (error.context && error.context.status === 404)) msg = "Ciri refleksi AI belum diaktifkan pada pelayan.";
+        toast(msg); return;
+      }
+      if(data && data.book) upsertLocal(fromRow(data.book));
+      toast("Refleksi siap");
+    }finally{ btn.disabled = false; btn.textContent = old; }
+  }
+
+  // ---------- themes ----------
+  const THEMES = [
+    {id:"",        name:"Pustaka",  a:"#0f2d5c", b:"#e2a915"},
+    {id:"hutan",   name:"Hutan",    a:"#1f6b5c", b:"#e1efeb"},
+    {id:"senja",   name:"Senja",    a:"#b4441f", b:"#e09a2b"},
+    {id:"lavender",name:"Lavender", a:"#5b3fb5", b:"#ebe5fa"},
+    {id:"malam",   name:"Malam",    a:"#0e1422", b:"#f2c14e"}
+  ];
+  function applyTheme(id){
+    if(id) document.documentElement.setAttribute("data-tema", id); else document.documentElement.removeAttribute("data-tema");
+    try{ if(id) localStorage.setItem("bacabuku.theme", id); else localStorage.removeItem("bacabuku.theme"); }catch(e){}
+    document.querySelectorAll(".swatch").forEach(s => s.setAttribute("aria-pressed", s.dataset.t===id ? "true":"false"));
+  }
+  (function buildThemes(){
+    const cur = document.documentElement.getAttribute("data-tema") || "";
+    THEMES.forEach(t => {
+      const s = document.createElement("button"); s.type="button"; s.className="swatch"; s.dataset.t=t.id;
+      s.title = "Tema "+t.name; s.setAttribute("aria-label","Tema "+t.name); s.setAttribute("aria-pressed", t.id===cur ? "true":"false");
+      const i = document.createElement("span"); i.style.setProperty("--a",t.a); i.style.setProperty("--b",t.b); s.append(i);
+      s.addEventListener("click", () => applyTheme(t.id));
+      $("themes").append(s);
+    });
+  })();
 
   // ---------- actions ----------
   async function savePage(b, v){
