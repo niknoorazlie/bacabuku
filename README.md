@@ -18,7 +18,7 @@ Ia halaman statik (HTML + JavaScript) dengan [Supabase](https://supabase.com) un
    1. Daftar di supabase.com dan cipta projek baharu (pilih rantau Singapore).
    2. Buka **SQL Editor**, tampal isi `supabase/schema.sql`, tekan **Run**.
    3. Buka **Project Settings > API**. Salin **Project URL** dan kunci **anon public** ke dalam `config.js`.
-   4. Buka **Authentication > URL Configuration**. Letak alamat laman anda (contoh `https://niknoorazlie.github.io/bacabuku/`) dalam **Site URL** dan **Redirect URLs**, supaya pautan pengesahan e-mel kembali ke laman anda.
+   4. Buka **Authentication > URL Configuration**. Letak alamat laman anda (contoh `https://mychapter.my/`) dalam **Site URL** dan **Redirect URLs**, supaya pautan pengesahan e-mel kembali ke laman anda.
 
 2. **Hos di GitHub Pages**
    1. Muat naik semua fail ke repo `bacabuku`.
