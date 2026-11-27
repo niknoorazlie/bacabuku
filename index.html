@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BacaBuku</title>
+<meta name="description" content="Senarai buku dan ebook anda: akan dibaca, sedang dibaca, telah dibaca, dengan catatan dan muka surat terakhir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a single reading-log column. Header with shelf counts, filter row, then book cards like index cards on a shelf. */
+:root{
+  --bg:#f3f5f4; --surface:#ffffff; --fg:#17211f; --muted:#5d6b68; --line:#d9e0de;
+  --accent:#1f6b5c; --accent-ink:#ffffff; --accent-soft:#e1efeb;
+  --todo:#7a5a12; --todo-soft:#f6ecd2;
+  --doing:#2b5aa6; --doing-soft:#e2eafa;
+  --done:#1f6b5c; --done-soft:#dcefe9;
+  --danger:#b3261e; --danger-soft:#fbe4e2;
+  --f-display:"Literata", Georgia, "Times New Roman", serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111816; --surface:#19221f; --fg:#e6edeb; --muted:#9aaba7; --line:#2b3733;
+  --accent:#5fc3ab; --accent-ink:#0d1f1a; --accent-soft:#1d3a33;
+  --todo:#e6c36e; --todo-soft:#3a3018;
+  --doing:#8fb3f2; --doing-soft:#1e2c47;
+  --done:#5fc3ab; --done-soft:#183a32;
+  --danger:#f1897f; --danger-soft:#43201d;
+  color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#111816; --surface:#19221f; --fg:#e6edeb; --muted:#9aaba7; --line:#2b3733;
+  --accent:#5fc3ab; --accent-ink:#0d1f1a; --accent-soft:#1d3a33;
+  --todo:#e6c36e; --todo-soft:#3a3018;
+  --doing:#8fb3f2; --doing-soft:#1e2c47;
+  --done:#5fc3ab; --done-soft:#183a32;
+  --danger:#f1897f; --danger-soft:#43201d;
+  color-scheme:dark;}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+img{max-width:100%}
+html{color-scheme:light}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body);}
+.wrap{max-width:860px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font:700 2rem/1.1 var(--f-display);margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0}
+button{font:inherit;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.small{padding:4px 10px;font-size:.85rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px;text-align:left;color:var(--fg)}
+.stat b{display:block;font:700 1.5rem/1.2 var(--f-display);font-variant-numeric:tabular-nums}
+.stat span{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tools input,.tools select{flex:1 1 200px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit}
+.tools select{flex:0 1 190px}
+.list{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
+.card .main{min-width:0}
+.title{font:700 1.15rem/1.3 var(--f-display);margin:0;overflow-wrap:anywhere}
+.author{color:var(--muted);margin:2px 0 0;overflow-wrap:anywhere}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end}
+.chip{font-size:.75rem;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--muted)}
+.chip.akan{background:var(--todo-soft);color:var(--todo);border-color:transparent}
+.chip.sedang{background:var(--doing-soft);color:var(--doing);border-color:transparent}
+.chip.telah{background:var(--done-soft);color:var(--done);border-color:transparent}
+.progress{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar{flex:1 1 160px;height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:0}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.pg{font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+.pg input{width:76px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-variant-numeric:tabular-nums}
+.notes{grid-column:1/-1;margin:0;padding:10px 12px;background:var(--bg);border-radius:8px;font-size:.92rem;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg)}
+.notes.clip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.actions{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actions .meta{margin-left:auto;font-size:.78rem;color:var(--muted)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:36px 20px;text-align:center;color:var(--muted)}
+.empty h2{font:700 1.2rem var(--f-display);color:var(--fg);margin:0 0 6px}
+.notice{font-size:.85rem;padding:8px 12px;border-radius:8px;background:var(--todo-soft);color:var(--todo)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgba(10,20,18,.45)}
+form.f{padding:20px;display:flex;flex-direction:column;gap:14px}
+form.f h2{font:700 1.3rem var(--f-display);margin:0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;font-weight:500;color:var(--muted);min-width:0}
+label input,label select,label textarea{font:inherit;font-size:.95rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;flex-direction:row;justify-content:center;align-items:center;padding:8px 6px;cursor:pointer;font-size:.88rem;color:var(--fg);text-align:center}
+.seg label+label{border-left:1px solid var(--line)}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label:has(input:checked){background:var(--accent-soft);color:var(--accent);font-weight:600}
+.seg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.fbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.fbtns .left{margin-right:auto}
+.err{color:var(--danger);font-size:.85rem;margin:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.9rem;z-index:20;max-width:calc(100vw - 32px)}
+.auth{max-width:400px;margin:8vh auto 0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.auth h1{font-size:1.8rem}
+.auth .tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:8px}
+.auth .tabs button{flex:1;border:0;background:none;color:var(--muted);padding:7px;border-radius:6px;font-weight:500}
+.auth .tabs button[aria-selected="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.ok{color:var(--done);font-size:.88rem;margin:0}
+.linkbtn{border:0;background:none;color:var(--accent);padding:0;font-size:.88rem;text-decoration:underline;align-self:flex-start}
+.who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+@media (max-width:560px){
+  .shelf{grid-template-columns:repeat(2,1fr)}
+  .row{grid-template-columns:1fr}
+  .tools select{flex:1 1 140px}
+  .card{grid-template-columns:1fr}
+  .chips{justify-content:flex-start}
+  .actions .meta{margin-left:0;width:100%}
+  h1{font-size:1.7rem}
+}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="authView" hidden>
+  <form class="auth" id="authForm" novalidate>
+    <div>
+      <h1>BacaBuku</h1>
+      <p class="sub">Rekod buku dan ebook yang anda baca. Percuma.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabIn" aria-selected="true">Log masuk</button>
+      <button type="button" role="tab" id="tabUp" aria-selected="false">Daftar</button>
+    </div>
+    <label>E-mel
+      <input id="aEmail" type="email" autocomplete="email" required>
+    </label>
+    <label>Kata laluan
+      <input id="aPass" type="password" autocomplete="current-password" minlength="6" required>
+    </label>
+    <p class="err" id="aErr" hidden></p>
+    <p class="ok" id="aOk" hidden></p>
+    <button class="btn primary" type="submit" id="aSubmit">Log masuk</button>
+    <button class="linkbtn" type="button" id="aForgot">Lupa kata laluan?</button>
+  </form>
+</div>
+
+<div class="wrap" id="appView" hidden>
+  <header>
+    <div>
+      <h1>BacaBuku</h1>
+      <p class="sub">Senarai buku dan ebook anda, dengan catatan dan muka surat terakhir.</p>
+    </div>
+    <div class="who">
+      <span id="whoEmail"></span>
+      <button class="btn small" id="outBtn" type="button">Log keluar</button>
+      <button class="btn primary" id="addBtn" type="button">+ Tambah buku</button>
+    </div>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <nav class="shelf" aria-label="Tapis mengikut status">
+    <button class="stat" type="button" data-f="semua" aria-pressed="true"><b id="cSemua">0</b><span>Semua</span></button>
+    <button class="stat" type="button" data-f="akan" aria-pressed="false"><b id="cAkan">0</b><span>Akan dibaca</span></button>
+    <button class="stat" type="button" data-f="sedang" aria-pressed="false"><b id="cSedang">0</b><span>Sedang dibaca</span></button>
+    <button class="stat" type="button" data-f="telah" aria-pressed="false"><b id="cTelah">0</b><span>Telah dibaca</span></button>
+  </nav>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Cari tajuk, pengarang atau catatan" aria-label="Cari">
+    <select id="jenisF" aria-label="Jenis">
+      <option value="">Buku dan ebook</option>
+      <option value="buku">Buku sahaja</option>
+      <option value="ebook">Ebook sahaja</option>
+    </select>
+    <select id="sort" aria-label="Susun">
+      <option value="updated">Terbaru dikemas kini</option>
+      <option value="title">Tajuk (A–Z)</option>
+      <option value="progress">Kemajuan bacaan</option>
+    </select>
+  </div>
+
+  <section id="list" class="list" aria-live="polite">
+    <div class="empty"><h2>Memuatkan rak buku anda…</h2></div>
+  </section>
+</div>
+
+<dialog id="dlg">
+  <form class="f" id="form" novalidate>
+    <h2 id="fTitle">Tambah buku</h2>
+    <label>Tajuk
+      <input id="fTajuk" name="title" required maxlength="200" autocomplete="off">
+    </label>
+    <label>Pengarang
+      <input id="fPengarang" name="author" maxlength="200" autocomplete="off">
+    </label>
+    <div class="row">
+      <div>
+        <label style="margin-bottom:4px">Jenis</label>
+        <div class="seg" role="radiogroup" aria-label="Jenis">
+          <label><input type="radio" name="type" id="fBuku" value="buku" checked>Buku</label>
+          <label><input type="radio" name="type" id="fEbook" value="ebook">Ebook</label>
+        </div>
+      </div>
+      <label>Status
+        <select id="fStatus" name="status">
+          <option value="akan">Akan dibaca</option>
+          <option value="sedang">Sedang dibaca</option>
+          <option value="telah">Telah dibaca</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Muka surat terakhir dibaca
+        <input id="fLast" name="lastPage" type="number" min="0" inputmode="numeric" placeholder="0">
+      </label>
+      <label>Jumlah muka surat
+        <input id="fTotal" name="totalPages" type="number" min="0" inputmode="numeric" placeholder="cth. 320">
+      </label>
+    </div>
+    <label>Catatan
+      <textarea id="fNotes" name="notes" maxlength="20000" placeholder="Petikan kegemaran, ringkasan bab, pendapat anda…"></textarea>
+    </label>
+    <p class="err" id="fErr" hidden></p>
+    <div class="fbtns">
+      <button class="btn danger left" type="button" id="fDel" hidden>Padam</button>
+      <button class="btn" type="button" id="fCancel">Batal</button>
+      <button class="btn primary" type="submit" id="fSave">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+  const STATUS = {akan:"Akan dibaca", sedang:"Sedang dibaca", telah:"Telah dibaca"};
+  const $ = id => document.getElementById(id);
+  let books = [];           // [{id, ...data}]
+  let store = null;         // {add, update, remove}
+  let filter = "semua";
+  let editingId = null;
+  let confirmDel = false;
+
+  // ---------- storage (Supabase) ----------
+  const cfg = window.BACABUKU_CONFIG || {};
+  if(!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseUrl.includes("XXXXXXXX") || !window.supabase){
+    document.body.innerHTML = '<div class="wrap"><div class="empty"><h2>Konfigurasi belum lengkap</h2><p>Isi supabaseUrl dan supabaseAnonKey dalam config.js. Lihat README.md.</p></div></div>';
+    return;
+  }
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  let channel = null;
+  // DB columns are snake_case; the UI uses camelCase.
+  const fromRow = r => ({id:r.id, title:r.title, author:r.author, type:r.type, status:r.status,
+    lastPage:r.last_page, totalPages:r.total_pages, notes:r.notes,
+    createdAt:Date.parse(r.created_at)||0, updatedAt:Date.parse(r.updated_at)||0, finishedAt:r.finished_at?Date.parse(r.finished_at):null});
+  const MAP = {title:"title",author:"author",type:"type",status:"status",lastPage:"last_page",totalPages:"total_pages",notes:"notes"};
+  function toRow(d){
+    const r = {};
+    for(const k in MAP) if(k in d) r[MAP[k]] = d[k];
+    if("updatedAt" in d) r.updated_at = new Date(d.updatedAt).toISOString();
+    if("finishedAt" in d) r.finished_at = d.finishedAt ? new Date(d.finishedAt).toISOString() : null;
+    return r;
+  }
+  async function check(res){ if(res.error) throw res.error; return res.data; }
+  store = {
+    async add(d){ const row = await check(await sb.from("books").insert(toRow(d)).select().single()); upsertLocal(fromRow(row)); },
+    async update(id,d){ const row = await check(await sb.from("books").update(toRow(d)).eq("id",id).select().single()); upsertLocal(fromRow(row)); },
+    async remove(id){ await check(await sb.from("books").delete().eq("id",id)); books = books.filter(x=>x.id!==id); render(); }
+  };
+  function upsertLocal(b){ const i = books.findIndex(x=>x.id===b.id); if(i<0) books.push(b); else books[i]=b; render(); }
+
+  async function loadBooks(){
+    $("list").replaceChildren(); const e = el("div","empty"); e.append(el("h2",null,"Memuatkan rak buku anda…")); $("list").append(e);
+    try{
+      const rows = await check(await sb.from("books").select("*").order("updated_at",{ascending:false}));
+      books = rows.map(fromRow); $("notice").hidden = true; render();
+    }catch(err){ $("notice").textContent = "Tidak dapat memuatkan senarai. Semak sambungan internet dan muat semula halaman."; $("notice").hidden = false; }
+  }
+  function subscribe(uid){
+    if(channel) sb.removeChannel(channel);
+    channel = sb.channel("books-"+uid)
+      .on("postgres_changes",{event:"*",schema:"public",table:"books",filter:"user_id=eq."+uid}, p => {
+        if(p.eventType==="DELETE"){ books = books.filter(x=>x.id!==p.old.id); render(); }
+        else upsertLocal(fromRow(p.new));
+      }).subscribe();
+  }
+
+  // ---------- auth ----------
+  let mode = "in";
+  function setMode(m){
+    mode = m;
+    $("tabIn").setAttribute("aria-selected", m==="in"); $("tabUp").setAttribute("aria-selected", m==="up");
+    $("aSubmit").textContent = m==="in" ? "Log masuk" : "Daftar akaun";
+    $("aPass").autocomplete = m==="in" ? "current-password" : "new-password";
+    $("aErr").hidden = true; $("aOk").hidden = true;
+  }
+  $("tabIn").addEventListener("click", () => setMode("in"));
+  $("tabUp").addEventListener("click", () => setMode("up"));
+  const AUTH_MSG = {
+    "Invalid login credentials":"E-mel atau kata laluan salah.",
+    "Email not confirmed":"Sila sahkan e-mel anda dahulu. Semak peti masuk anda.",
+    "User already registered":"E-mel ini sudah berdaftar. Sila log masuk."
+  };
+  function authErr(msg){ $("aErr").textContent = AUTH_MSG[msg] || msg || "Ralat tidak dijangka. Cuba lagi."; $("aErr").hidden = false; }
+  $("authForm").addEventListener("submit", async e => {
+    e.preventDefault(); $("aErr").hidden = true; $("aOk").hidden = true;
+    const email = $("aEmail").value.trim(), password = $("aPass").value;
+    if(!email || !email.includes("@")) return authErr("Sila isi e-mel yang sah.");
+    if(password.length < 6) return authErr("Kata laluan mesti sekurang-kurangnya 6 aksara.");
+    $("aSubmit").disabled = true;
+    try{
+      if(mode==="in"){
+        const {error} = await sb.auth.signInWithPassword({email, password});
+        if(error) authErr(error.message);
+      } else {
+        const {data, error} = await sb.auth.signUp({email, password, options:{emailRedirectTo: location.origin + location.pathname}});
+        if(error) authErr(error.message);
+        else if(!data.session){ $("aOk").textContent = "Akaun dicipta. Semak e-mel anda untuk pautan pengesahan, kemudian log masuk."; $("aOk").hidden = false; setMode("in"); $("aOk").hidden = false; }
+      }
+    }finally{ $("aSubmit").disabled = false; }
+  });
+  $("aForgot").addEventListener("click", async () => {
+    const email = $("aEmail").value.trim();
+    if(!email) return authErr("Isi e-mel anda dahulu, kemudian tekan “Lupa kata laluan?”.");
+    const {error} = await sb.auth.resetPasswordForEmail(email, {redirectTo: location.origin + location.pathname});
+    if(error) authErr(error.message); else { $("aOk").textContent = "Pautan untuk menetapkan semula kata laluan telah dihantar ke e-mel anda."; $("aOk").hidden = false; }
+  });
+  $("outBtn").addEventListener("click", () => sb.auth.signOut());
+
+  let currentUid = null;
+  sb.auth.onAuthStateChange(async (event, session) => {
+    if(event === "PASSWORD_RECOVERY"){
+      const pw = await askNewPassword();
+      if(pw){ const {error} = await sb.auth.updateUser({password: pw}); toast(error ? "Gagal menukar kata laluan." : "Kata laluan ditukar"); }
+    }
+    const user = session && session.user;
+    if(!user){
+      currentUid = null; books = []; if(channel){ sb.removeChannel(channel); channel = null; }
+      $("appView").hidden = true; $("authView").hidden = false; return;
+    }
+    $("whoEmail").textContent = user.email || "";
+    $("authView").hidden = true; $("appView").hidden = false;
+    if(currentUid !== user.id){ currentUid = user.id; loadBooks(); subscribe(user.id); }
+  });
+  function askNewPassword(){
+    return new Promise(res => {
+      $("appView").hidden = true; $("authView").hidden = false;
+      $("aEmail").closest("label").hidden = true; $("tabIn").parentElement.hidden = true; $("aForgot").hidden = true;
+      $("aSubmit").textContent = "Simpan kata laluan baharu"; $("aPass").autocomplete = "new-password"; $("aPass").value = "";
+      mode = "reset";
+      const h = e => { if(mode!=="reset") return; e.preventDefault(); e.stopImmediatePropagation();
+        if($("aPass").value.length < 6) return authErr("Kata laluan mesti sekurang-kurangnya 6 aksara.");
+        $("authForm").removeEventListener("submit", h, true);
+        $("aEmail").closest("label").hidden = false; $("tabIn").parentElement.hidden = false; $("aForgot").hidden = false; setMode("in");
+        res($("aPass").value); };
+      $("authForm").addEventListener("submit", h, true);
+    });
+  }
+
+  // ---------- helpers ----------
+  const num = v => { const n = parseInt(v,10); return Number.isFinite(n) && n >= 0 ? n : 0; };
+  const pct = b => b.totalPages > 0 ? Math.min(100, Math.round((num(b.lastPage)/b.totalPages)*100)) : (b.status==="telah"?100:0);
+  function fmtDate(t){
+    if(!t) return "";
+    try{ return new Date(t).toLocaleDateString("ms-MY",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return ""; }
+  }
+  function toast(msg){
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(()=>{ t.hidden = true; }, 2600);
+  }
+  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text!=null) e.textContent = text; return e; }
+
+  // ---------- render ----------
+  function render(){
+    const c = {semua: books.length, akan:0, sedang:0, telah:0};
+    books.forEach(b => { if(c[b.status]!=null) c[b.status]++; });
+    $("cSemua").textContent = c.semua; $("cAkan").textContent = c.akan; $("cSedang").textContent = c.sedang; $("cTelah").textContent = c.telah;
+    document.querySelectorAll(".stat").forEach(s => s.setAttribute("aria-pressed", s.dataset.f===filter ? "true":"false"));
+
+    const q = $("q").value.trim().toLowerCase();
+    const jenis = $("jenisF").value;
+    let rows = books.filter(b =>
+      (filter==="semua" || b.status===filter) &&
+      (!jenis || b.type===jenis) &&
+      (!q || [b.title,b.author,b.notes].some(v => String(v||"").toLowerCase().includes(q)))
+    );
+    const s = $("sort").value;
+    rows.sort((a,b) => s==="title" ? String(a.title||"").localeCompare(String(b.title||""),"ms")
+                    : s==="progress" ? pct(b)-pct(a)
+                    : (b.updatedAt||0)-(a.updatedAt||0));
+
+    const list = $("list"); list.replaceChildren();
+    if(!books.length){
+      const e = el("div","empty");
+      e.append(el("h2",null,"Rak anda masih kosong"));
+      e.append(el("p",null,"Tekan “Tambah buku” untuk merekod buku atau ebook pertama: tajuk, status bacaan, muka surat terakhir dan catatan."));
+      list.append(e); return;
+    }
+    if(!rows.length){
+      const e = el("div","empty"); e.append(el("h2",null,"Tiada buku yang sepadan")); e.append(el("p",null,"Cuba carian lain atau tukar penapis."));
+      list.append(e); return;
+    }
+    rows.forEach(b => list.append(card(b)));
+  }
+
+  function card(b){
+    const c = el("article","card");
+    const main = el("div","main");
+    main.append(el("h3","title",b.title||"(Tiada tajuk)"));
+    if(b.author) main.append(el("p","author",b.author));
+    const chips = el("div","chips");
+    chips.append(el("span","chip", b.type==="ebook" ? "Ebook" : "Buku"));
+    chips.append(el("span","chip "+(b.status||"akan"), STATUS[b.status]||STATUS.akan));
+    c.append(main, chips);
+
+    const pr = el("div","progress");
+    const bar = el("div","bar"); const fill = el("i"); fill.style.width = pct(b)+"%"; bar.append(fill);
+    bar.setAttribute("role","progressbar"); bar.setAttribute("aria-valuenow", pct(b)); bar.setAttribute("aria-valuemin","0"); bar.setAttribute("aria-valuemax","100");
+    const pg = el("label","pg");
+    pg.append(document.createTextNode("Muka surat"));
+    const inp = document.createElement("input");
+    inp.type = "number"; inp.min = "0"; inp.inputMode = "numeric"; inp.value = num(b.lastPage); inp.id = "pg-"+b.id;
+    inp.setAttribute("aria-label","Muka surat terakhir untuk "+(b.title||"buku ini"));
+    inp.addEventListener("change", () => savePage(b, inp.value));
+    inp.addEventListener("keydown", e => { if(e.key==="Enter"){ inp.blur(); } });
+    pg.append(inp);
+    pg.append(document.createTextNode(b.totalPages>0 ? "/ "+b.totalPages+" · "+pct(b)+"%" : ""));
+    pr.append(bar, pg);
+    c.append(pr);
+
+    if(b.notes){
+      const n = el("p","notes clip", b.notes);
+      n.title = "Klik untuk lihat penuh";
+      n.style.cursor = "pointer";
+      n.addEventListener("click", () => n.classList.toggle("clip"));
+      c.append(n);
+    }
+
+    const act = el("div","actions");
+    const edit = el("button","btn small","Sunting & catatan"); edit.type = "button";
+    edit.addEventListener("click", () => openForm(b));
+    act.append(edit);
+    if(b.status==="akan"){ const s = el("button","btn small","Mula baca"); s.type="button"; s.addEventListener("click", () => setStatus(b,"sedang")); act.append(s); }
+    if(b.status!=="telah"){ const s = el("button","btn small","Tanda telah dibaca"); s.type="button"; s.addEventListener("click", () => setStatus(b,"telah")); act.append(s); }
+    const meta = el("span","meta", b.updatedAt ? "Dikemas kini "+fmtDate(b.updatedAt) : "");
+    act.append(meta);
+    c.append(act);
+    return c;
+  }
+
+  // ---------- actions ----------
+  async function savePage(b, v){
+    const lastPage = num(v);
+    const patch = {lastPage, updatedAt: Date.now()};
+    let msg = "Muka surat "+lastPage+" disimpan";
+    if(b.totalPages>0 && lastPage>=b.totalPages && b.status!=="telah"){ patch.status = "telah"; patch.finishedAt = Date.now(); msg = "Tahniah! Buku ini ditanda telah dibaca"; }
+    else if(lastPage>0 && b.status==="akan"){ patch.status = "sedang"; }
+    try{ await store.update(b.id, patch); toast(msg); }catch(e){ toast("Tidak dapat menyimpan. Cuba lagi."); }
+  }
+  async function setStatus(b, status){
+    const patch = {status, updatedAt: Date.now()};
+    if(status==="telah"){ patch.finishedAt = Date.now(); if(b.totalPages>0) patch.lastPage = b.totalPages; }
+    try{ await store.update(b.id, patch); toast(STATUS[status]); }catch(e){ toast("Tidak dapat menyimpan. Cuba lagi."); }
+  }
+
+  function openForm(b){
+    editingId = b ? b.id : null; confirmDel = false;
+    $("fTitle").textContent = b ? "Sunting buku" : "Tambah buku";
+    $("fTajuk").value = b ? (b.title||"") : "";
+    $("fPengarang").value = b ? (b.author||"") : "";
+    (b && b.type==="ebook" ? $("fEbook") : $("fBuku")).checked = true;
+    $("fStatus").value = b ? (b.status||"akan") : (filter!=="semua" ? filter : "akan");
+    $("fLast").value = b && b.lastPage ? b.lastPage : "";
+    $("fTotal").value = b && b.totalPages ? b.totalPages : "";
+    $("fNotes").value = b ? (b.notes||"") : "";
+    $("fDel").hidden = !b; $("fDel").textContent = "Padam";
+    $("fErr").hidden = true;
+    $("dlg").showModal();
+    setTimeout(() => (b ? $("fNotes") : $("fTajuk")).focus(), 30);
+  }
+
+  $("form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const title = $("fTajuk").value.trim();
+    if(!title){ $("fErr").textContent = "Sila isi tajuk buku."; $("fErr").hidden = false; $("fTajuk").focus(); return; }
+    const lastPage = num($("fLast").value), totalPages = num($("fTotal").value);
+    if(totalPages && lastPage > totalPages){ $("fErr").textContent = "Muka surat terakhir melebihi jumlah muka surat."; $("fErr").hidden = false; $("fLast").focus(); return; }
+    const data = {
+      title, author: $("fPengarang").value.trim(),
+      type: document.querySelector('input[name="type"]:checked').value,
+      status: $("fStatus").value, lastPage, totalPages,
+      notes: $("fNotes").value, updatedAt: Date.now()
+    };
+    $("fSave").disabled = true;
+    try{
+      if(editingId){ await store.update(editingId, data); toast("Perubahan disimpan"); }
+      else { data.createdAt = Date.now(); await store.add(data); toast("“"+title+"” ditambah"); }
+      $("dlg").close();
+    }catch(err){
+      $("fErr").textContent = err && err.code==="quota_exceeded" ? "Ruang simpanan penuh. Padam beberapa buku dahulu." : "Tidak dapat menyimpan. Semak sambungan dan cuba lagi.";
+      $("fErr").hidden = false;
+    }finally{ $("fSave").disabled = false; }
+  });
+  $("fCancel").addEventListener("click", () => $("dlg").close());
+  $("fDel").addEventListener("click", async () => {
+    if(!confirmDel){ confirmDel = true; $("fDel").textContent = "Tekan sekali lagi untuk padam"; return; }
+    try{ await store.remove(editingId); $("dlg").close(); toast("Buku dipadam"); }
+    catch(e){ $("fErr").textContent = "Tidak dapat memadam. Cuba lagi."; $("fErr").hidden = false; }
+  });
+
+  $("addBtn").addEventListener("click", () => openForm(null));
+  document.querySelectorAll(".stat").forEach(s => s.addEventListener("click", () => { filter = s.dataset.f; render(); }));
+  ["q","jenisF","sort"].forEach(id => $(id).addEventListener("input", render));
+
+})();
+</script>
+</body>
+</html>
