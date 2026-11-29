@@ -81,6 +81,14 @@ button{font:inherit;cursor:pointer}
 .tools{display:flex;gap:10px;flex-wrap:wrap}
 .tools input,.tools select{flex:1 1 200px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit}
 .tools select{flex:0 1 190px}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.total{background:var(--accent-soft);border:1px solid transparent;border-radius:var(--r);padding:8px 14px;color:var(--accent);display:flex;align-items:baseline;justify-content:space-between;gap:8px;text-align:left}
+.total span{font-size:.85rem;font-weight:500}
+.total b{font:700 1.25rem/1.2 var(--f-display);font-variant-numeric:tabular-nums}
+.total[aria-pressed="true"]{border-color:var(--accent)}
+.title{display:flex;gap:8px;align-items:baseline}
+.no{font:600 .85rem var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums;flex:none;min-width:2ch}
+.chip.kat{border-color:var(--brand-gold);color:var(--fg)}
 .list{display:flex;flex-direction:column;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
 .card .main{min-width:0}
@@ -145,6 +153,9 @@ textarea{min-height:110px;resize:vertical}
 .btn[disabled]{opacity:.6;cursor:progress}
 @media (max-width:560px){
   .shelf{grid-template-columns:repeat(2,1fr)}
+  .totals{gap:6px}
+  .total{flex-direction:column-reverse;align-items:flex-start;gap:0;padding:8px 10px}
+  .total span{font-size:.75rem}
   .row{grid-template-columns:1fr}
   .tools select{flex:1 1 140px}
   .card{grid-template-columns:1fr}
@@ -204,17 +215,25 @@ textarea{min-height:110px;resize:vertical}
     <button class="stat" type="button" data-f="telah" aria-pressed="false"><b id="cTelah">0</b><span>Telah dibaca</span></button>
   </nav>
 
+  <nav class="totals" aria-label="Jumlah mengikut jenis">
+    <button class="total" type="button" data-j="buku" aria-pressed="false"><span>Jumlah buku</span><b id="tBuku">0</b></button>
+    <button class="total" type="button" data-j="ebook" aria-pressed="false"><span>Jumlah ebook</span><b id="tEbook">0</b></button>
+    <button class="total" type="button" data-j="" aria-pressed="true"><span>Jumlah keseluruhan</span><b id="tSemua">0</b></button>
+  </nav>
+
   <div class="tools">
-    <input id="q" type="search" placeholder="Cari tajuk, pengarang atau catatan" aria-label="Cari">
+    <input id="q" type="search" placeholder="Cari tajuk, pengarang, kategori atau catatan" aria-label="Cari">
     <select id="jenisF" aria-label="Jenis">
       <option value="">Buku dan ebook</option>
       <option value="buku">Buku sahaja</option>
       <option value="ebook">Ebook sahaja</option>
     </select>
+    <select id="katF" aria-label="Kategori"></select>
     <select id="sort" aria-label="Susun">
       <option value="updated">Terbaru dikemas kini</option>
       <option value="title">Tajuk (A–Z)</option>
       <option value="progress">Kemajuan bacaan</option>
+      <option value="kategori">Kategori</option>
     </select>
   </div>
 
@@ -248,6 +267,9 @@ textarea{min-height:110px;resize:vertical}
         </select>
       </label>
     </div>
+    <label>Kategori
+      <select id="fKat" name="category"></select>
+    </label>
     <div class="row">
       <label>Muka surat terakhir dibaca
         <input id="fLast" name="lastPage" type="number" min="0" inputmode="numeric" placeholder="0">
@@ -275,6 +297,9 @@ textarea{min-height:110px;resize:vertical}
 <script>
 (function(){
   const STATUS = {akan:"Akan dibaca", sedang:"Sedang dibaca", telah:"Telah dibaca"};
+  const KATEGORI = [["kisah_hidup","Kisah Hidup"],["motivasi","Motivasi"],["bisnes","Bisnes"],["pelaburan","Pelaburan"],["teknologi","Teknologi"],["umum","Umum"],["lain","Lain-lain"]];
+  const KAT = Object.fromEntries(KATEGORI);
+  const katName = k => KAT[k] || KAT.umum;
   const $ = id => document.getElementById(id);
   let books = [];           // [{id, ...data}]
   let store = null;         // {add, update, remove}
@@ -292,20 +317,29 @@ textarea{min-height:110px;resize:vertical}
   let channel = null;
   // DB columns are snake_case; the UI uses camelCase.
   const fromRow = r => ({id:r.id, title:r.title, author:r.author, type:r.type, status:r.status,
-    lastPage:r.last_page, totalPages:r.total_pages, notes:r.notes,
+    lastPage:r.last_page, totalPages:r.total_pages, notes:r.notes, category:KAT[r.category] ? r.category : "umum",
     aiReflection:r.ai_reflection||"", aiAt:r.ai_reflected_at?Date.parse(r.ai_reflected_at):null, createdAt:Date.parse(r.created_at)||0, updatedAt:Date.parse(r.updated_at)||0, finishedAt:r.finished_at?Date.parse(r.finished_at):null});
-  const MAP = {title:"title",author:"author",type:"type",status:"status",lastPage:"last_page",totalPages:"total_pages",notes:"notes"};
+  const MAP = {title:"title",author:"author",type:"type",status:"status",lastPage:"last_page",totalPages:"total_pages",notes:"notes",category:"category"};
+  let hasCategory = true;   // false until migrations_003_kategori.sql has been run
   function toRow(d){
     const r = {};
     for(const k in MAP) if(k in d) r[MAP[k]] = d[k];
+    if(!hasCategory) delete r.category;
     if("updatedAt" in d) r.updated_at = new Date(d.updatedAt).toISOString();
     if("finishedAt" in d) r.finished_at = d.finishedAt ? new Date(d.finishedAt).toISOString() : null;
     return r;
   }
   async function check(res){ if(res.error) throw res.error; return res.data; }
+  // If the category column does not exist yet, save without it instead of failing.
+  const noCatCol = e => e && /category/.test(e.message||"") && (e.code==="PGRST204" || e.code==="42703" || /column/i.test(e.message||""));
+  async function withCat(fn){
+    try{ return await fn(); }
+    catch(e){ if(!hasCategory || !noCatCol(e)) throw e; hasCategory = false; showCatNotice(); return await fn(); }
+  }
+  function showCatNotice(){ $("notice").textContent = "Kategori belum boleh disimpan: jalankan supabase/migrations_003_kategori.sql dalam Supabase SQL Editor."; $("notice").hidden = false; }
   store = {
-    async add(d){ const row = await check(await sb.from("books").insert(toRow(d)).select().single()); upsertLocal(fromRow(row)); },
-    async update(id,d){ const row = await check(await sb.from("books").update(toRow(d)).eq("id",id).select().single()); upsertLocal(fromRow(row)); },
+    async add(d){ const row = await withCat(async () => check(await sb.from("books").insert(toRow(d)).select().single())); upsertLocal(fromRow(row)); },
+    async update(id,d){ const row = await withCat(async () => check(await sb.from("books").update(toRow(d)).eq("id",id).select().single())); upsertLocal(fromRow(row)); },
     async remove(id){ await check(await sb.from("books").delete().eq("id",id)); books = books.filter(x=>x.id!==id); render(); }
   };
   function upsertLocal(b){ const i = books.findIndex(x=>x.id===b.id); if(i<0) books.push(b); else books[i]=b; render(); }
@@ -314,7 +348,9 @@ textarea{min-height:110px;resize:vertical}
     $("list").replaceChildren(); const e = el("div","empty"); e.append(el("h2",null,"Memuatkan rak buku anda…")); $("list").append(e);
     try{
       const rows = await check(await sb.from("books").select("*").order("updated_at",{ascending:false}));
-      books = rows.map(fromRow); $("notice").hidden = true; render();
+      books = rows.map(fromRow); $("notice").hidden = true;
+      if(rows.length && !("category" in rows[0])){ hasCategory = false; showCatNotice(); }
+      render();
     }catch(err){ $("notice").textContent = "Tidak dapat memuatkan senarai. Semak sambungan internet dan muat semula halaman."; $("notice").hidden = false; }
   }
   function subscribe(uid){
@@ -417,17 +453,26 @@ textarea{min-height:110px;resize:vertical}
     books.forEach(b => { if(c[b.status]!=null) c[b.status]++; });
     $("cSemua").textContent = c.semua; $("cAkan").textContent = c.akan; $("cSedang").textContent = c.sedang; $("cTelah").textContent = c.telah;
     document.querySelectorAll(".stat").forEach(s => s.setAttribute("aria-pressed", s.dataset.f===filter ? "true":"false"));
+    const nBuku = books.filter(b => b.type!=="ebook").length;
+    $("tBuku").textContent = nBuku; $("tEbook").textContent = books.length - nBuku; $("tSemua").textContent = books.length;
+    document.querySelectorAll(".total").forEach(t => t.setAttribute("aria-pressed", t.dataset.j===$("jenisF").value ? "true":"false"));
+    const katSel = $("katF"), katCur = katSel.value;
+    katSel.replaceChildren(new Option("Semua kategori ("+books.length+")", ""));
+    KATEGORI.forEach(([k,n]) => katSel.append(new Option(n+" ("+books.filter(b=>b.category===k).length+")", k)));
+    katSel.value = katCur;
 
     const q = $("q").value.trim().toLowerCase();
-    const jenis = $("jenisF").value;
+    const jenis = $("jenisF").value, kat = $("katF").value;
     let rows = books.filter(b =>
       (filter==="semua" || b.status===filter) &&
       (!jenis || b.type===jenis) &&
-      (!q || [b.title,b.author,b.notes].some(v => String(v||"").toLowerCase().includes(q)))
+      (!kat || b.category===kat) &&
+      (!q || [b.title,b.author,b.notes,katName(b.category)].some(v => String(v||"").toLowerCase().includes(q)))
     );
     const s = $("sort").value;
     rows.sort((a,b) => s==="title" ? String(a.title||"").localeCompare(String(b.title||""),"ms")
                     : s==="progress" ? pct(b)-pct(a)
+                    : s==="kategori" ? katName(a.category).localeCompare(katName(b.category),"ms") || String(a.title||"").localeCompare(String(b.title||""),"ms")
                     : (b.updatedAt||0)-(a.updatedAt||0));
 
     const list = $("list"); list.replaceChildren();
@@ -441,16 +486,18 @@ textarea{min-height:110px;resize:vertical}
       const e = el("div","empty"); e.append(el("h2",null,"Tiada buku yang sepadan")); e.append(el("p",null,"Cuba carian lain atau tukar penapis."));
       list.append(e); return;
     }
-    rows.forEach(b => list.append(card(b)));
+    rows.forEach((b,i) => list.append(card(b, i+1)));
   }
 
-  function card(b){
+  function card(b, no){
     const c = el("article","card");
     const main = el("div","main");
-    main.append(el("h3","title",b.title||"(Tiada tajuk)"));
+    const h = el("h3","title"); h.append(el("span","no",no+"."), el("span",null,b.title||"(Tiada tajuk)"));
+    main.append(h);
     if(b.author) main.append(el("p","author",b.author));
     const chips = el("div","chips");
     chips.append(el("span","chip", b.type==="ebook" ? "Ebook" : "Buku"));
+    chips.append(el("span","chip kat", katName(b.category)));
     chips.append(el("span","chip "+(b.status||"akan"), STATUS[b.status]||STATUS.akan));
     c.append(main, chips);
 
@@ -563,6 +610,7 @@ textarea{min-height:110px;resize:vertical}
     $("fPengarang").value = b ? (b.author||"") : "";
     (b && b.type==="ebook" ? $("fEbook") : $("fBuku")).checked = true;
     $("fStatus").value = b ? (b.status||"akan") : (filter!=="semua" ? filter : "akan");
+    $("fKat").value = b ? (b.category||"umum") : ($("katF").value || "umum");
     $("fLast").value = b && b.lastPage ? b.lastPage : "";
     $("fTotal").value = b && b.totalPages ? b.totalPages : "";
     $("fNotes").value = b ? (b.notes||"") : "";
@@ -581,7 +629,7 @@ textarea{min-height:110px;resize:vertical}
     const data = {
       title, author: $("fPengarang").value.trim(),
       type: document.querySelector('input[name="type"]:checked').value,
-      status: $("fStatus").value, lastPage, totalPages,
+      status: $("fStatus").value, category: $("fKat").value, lastPage, totalPages,
       notes: $("fNotes").value, updatedAt: Date.now()
     };
     $("fSave").disabled = true;
@@ -603,7 +651,10 @@ textarea{min-height:110px;resize:vertical}
 
   $("addBtn").addEventListener("click", () => openForm(null));
   document.querySelectorAll(".stat").forEach(s => s.addEventListener("click", () => { filter = s.dataset.f; render(); }));
-  ["q","jenisF","sort"].forEach(id => $(id).addEventListener("input", render));
+  ["q","jenisF","katF","sort"].forEach(id => $(id).addEventListener("input", render));
+  document.querySelectorAll(".total").forEach(t => t.addEventListener("click", () => { $("jenisF").value = t.dataset.j; render(); }));
+  KATEGORI.forEach(([k,n]) => $("fKat").append(new Option(n, k)));
+  $("fKat").value = "umum";
 
 })();
 </script>
