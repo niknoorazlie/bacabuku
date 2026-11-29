@@ -15,7 +15,8 @@ create table if not exists public.books (
   updated_at  timestamptz not null default now(),
   finished_at timestamptz,
   ai_reflection   text check (char_length(ai_reflection) <= 5000),
-  ai_reflected_at timestamptz
+  ai_reflected_at timestamptz,
+  category    text not null default 'umum' check (category in ('kisah_hidup','motivasi','bisnes','pelaburan','teknologi','umum','lain'))
 );
 
 create index if not exists books_user_updated on public.books (user_id, updated_at desc);
